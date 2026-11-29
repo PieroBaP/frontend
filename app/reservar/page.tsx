@@ -10,6 +10,7 @@ import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
 import { buscarVehiculoPorPlaca, payloadReserva, turnoOcupado } from '../../lib/reservas';
+import { validarPlaca } from '../../lib/validaciones';
 
 const HORARIOS = [
   '08:00', '09:00', '10:00', '10:30', '11:30', '12:30', 
@@ -99,6 +100,8 @@ export default function ReservarPage() {
       ...(matched ? { modelo: matched.modelo, anio: matched.anio } : {}),
     }));
   };
+
+  const errorPlaca = validarPlaca(formData.placa);
 
   const isSlotTaken = (hora: string) =>
     turnoOcupado(reservasExistentes, formData.sede_id, formData.fecha, hora);
@@ -306,9 +309,13 @@ export default function ReservarPage() {
                 placeholder="ABC-123"
                 className="input input-plate"
               />
-              <span className="text-[11px] text-white/40">
-                Formato automático: ABC-123.
-              </span>
+              {formData.placa.length >= 6 && errorPlaca ? (
+                <span className="text-[11px] text-bad">{errorPlaca}</span>
+              ) : (
+                <span className="text-[11px] text-white/40">
+                  Formato automático: ABC-123.
+                </span>
+              )}
             </div>
 
             <div className="field">
@@ -388,7 +395,7 @@ export default function ReservarPage() {
             </button>
             <button
               onClick={() => setStep(4)}
-              disabled={formData.placa.length < 6 || !formData.modelo || formData.anio === '' || formData.kilometraje === ''}
+              disabled={!!errorPlaca || !formData.modelo || formData.anio === '' || formData.kilometraje === ''}
               className="btn !h-11 !px-6"
             >
               Continuar al Paso 4
