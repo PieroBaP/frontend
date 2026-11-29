@@ -11,7 +11,8 @@ import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
 import { buscarVehiculoPorPlaca, payloadReserva, turnoOcupado } from '../../lib/reservas';
 import {
-  ANIO_MINIMO, KILOMETRAJE_MAXIMO, anioMaximo, validarAnio, validarKilometraje, validarPlaca,
+  ANIO_MINIMO, KILOMETRAJE_MAXIMO, anioMaximo, validarAnio, validarCelular, validarKilometraje,
+  validarNombre, validarPlaca,
 } from '../../lib/validaciones';
 
 const HORARIOS = [
@@ -106,6 +107,8 @@ export default function ReservarPage() {
   const errorPlaca = validarPlaca(formData.placa);
   const errorAnio = validarAnio(formData.anio);
   const errorKm = validarKilometraje(formData.kilometraje);
+  const errorNombre = validarNombre(formData.nombre_contacto);
+  const errorTelefono = validarCelular(formData.telefono);
 
   const isSlotTaken = (hora: string) =>
     turnoOcupado(reservasExistentes, formData.sede_id, formData.fecha, hora);
@@ -506,6 +509,9 @@ export default function ReservarPage() {
                 className="input"
                 required
               />
+              {formData.nombre_contacto && errorNombre && (
+                <span className="text-[11px] text-bad">{errorNombre}</span>
+              )}
             </div>
 
             <div className="field">
@@ -519,6 +525,9 @@ export default function ReservarPage() {
                 className="input"
                 required
               />
+              {formData.telefono && errorTelefono && (
+                <span className="text-[11px] text-bad">{errorTelefono}</span>
+              )}
             </div>
 
             <div className="field sm:col-span-2">
@@ -562,7 +571,7 @@ export default function ReservarPage() {
             </button>
             <button
               onClick={handleSubmit}
-              disabled={loading || !formData.nombre_contacto || formData.telefono.length < 9}
+              disabled={loading || !!errorNombre || !!errorTelefono}
               className="btn !h-11 !px-8 text-black font-bold shadow-[0_0_20px_rgba(243,255,52,0.3)]"
             >
               {loading ? 'Confirmando Cita...' : 'Confirmar Reserva Ahora'}

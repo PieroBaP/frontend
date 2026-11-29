@@ -36,3 +36,28 @@ export function validarKilometraje(km: number | ''): string | null {
   }
   return null;
 }
+
+/** Nombre: empieza con letra y admite letras, espacios y . ' - (clientes.validators.js). Se arma con RegExp porque tsconfig no fija target (ES5 por defecto) y un literal con \p{L} no compilaría. */
+export const FORMATO_NOMBRE = new RegExp("^\\p{L}[\\p{L} .'’-]*$", 'u');
+
+/** Celular peruano: 9 dígitos que empiezan en 9. Es el canal de WhatsApp del taller. */
+export const FORMATO_CELULAR = /^9\d{8}$/;
+
+/** El backend recorta el nombre y junta los espacios repetidos: se compara y se envía igual. */
+export function limpiarNombre(nombre: string): string {
+  return nombre.trim().replace(/\s+/g, ' ');
+}
+
+export function validarNombre(nombre: string): string | null {
+  const limpio = limpiarNombre(nombre);
+  if (!limpio) return 'El nombre es obligatorio';
+  if (limpio.length < 2 || limpio.length > 100) return 'El nombre debe tener entre 2 y 100 caracteres';
+  if (!FORMATO_NOMBRE.test(limpio)) return "El nombre solo admite letras, espacios y . ' -";
+  return null;
+}
+
+export function validarCelular(telefono: string): string | null {
+  if (!telefono) return 'El celular es obligatorio';
+  if (!FORMATO_CELULAR.test(telefono)) return 'El celular debe tener 9 dígitos y empezar en 9';
+  return null;
+}
