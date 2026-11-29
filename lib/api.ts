@@ -4,6 +4,7 @@ import {
   Disponibilidad, ReservaPublica, Seguimiento, SatisfaccionPublica,
 } from '../types';
 import { mensajeDeError } from './errores';
+import { normalizarCatalogo, normalizarListaCatalogo } from './catalogo';
 import type { PayloadReservaPublica } from './reservas';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
@@ -65,9 +66,10 @@ export const api = {
   // Catálogo
   getCatalogo: (params: Record<string, string> = {}) => {
     const query = new URLSearchParams(params).toString();
-    return request<CatalogoItem[]>(`/api/catalogo${query ? `?${query}` : ''}`);
+    return request<unknown>(`/api/catalogo${query ? `?${query}` : ''}`).then(normalizarListaCatalogo);
   },
-  getVehiculoCatalogo: (id: number) => request<CatalogoItem>(`/api/catalogo/${id}`),
+  getVehiculoCatalogo: (id: number) =>
+    request<Record<string, unknown>>(`/api/catalogo/${id}`).then(normalizarCatalogo),
   createCatalogo: (datos: Partial<CatalogoItem>) => request<CatalogoItem>('/api/catalogo', { method: 'POST', body: JSON.stringify(datos) }),
   updateCatalogo: (id: number, datos: Partial<CatalogoItem>) => request<CatalogoItem>(`/api/catalogo/${id}`, { method: 'PUT', body: JSON.stringify(datos) }),
   deleteCatalogo: (id: number) => request<boolean>(`/api/catalogo/${id}`, { method: 'DELETE' }),

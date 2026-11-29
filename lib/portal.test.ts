@@ -1,6 +1,7 @@
 // Reglas del portal que deben coincidir con el backend (reserva pública y seguimiento por placa).
 import { describe, expect, test } from 'vitest';
 import { mensajeDeError } from './errores';
+import { normalizarCatalogo, normalizarListaCatalogo } from './catalogo';
 import { payloadReservaPublica, turnosDeSede, turnoYaPaso, type DatosReserva } from './reservas';
 import { formatearFechaHora, textoEtapa } from './seguimiento';
 import { validarEmail } from './validaciones';
@@ -94,5 +95,15 @@ describe('seguimiento y email', () => {
     expect(validarEmail('')).toBeNull();
     expect(validarEmail('rosa@correo.pe')).toBeNull();
     expect(validarEmail('rosa@')).toMatch(/formato/);
+  });
+});
+
+describe('catálogo', () => {
+  test('lee precioUsd de la API como precio_usd', () => {
+    expect(normalizarCatalogo({ id: 1, modelo: 'Mazda2', precioUsd: 17990 }).precio_usd).toBe(17990);
+  });
+  test('respeta precio_usd si ya viene así y tolera respuestas vacías', () => {
+    expect(normalizarCatalogo({ id: 1, precio_usd: '20000' }).precio_usd).toBe(20000);
+    expect(normalizarListaCatalogo(null)).toEqual([]);
   });
 });
