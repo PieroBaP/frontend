@@ -9,7 +9,7 @@ import {
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
-import { payloadReserva, turnoOcupado } from '../../lib/reservas';
+import { buscarVehiculoPorPlaca, payloadReserva, turnoOcupado } from '../../lib/reservas';
 
 const HORARIOS = [
   '08:00', '09:00', '10:00', '10:30', '11:30', '12:30', 
@@ -78,16 +78,6 @@ export default function ReservarPage() {
         setServicios(serviciosData);
         setVehiculosExistentes(vehiculosData);
         setReservasExistentes(reservasData);
-
-        if (vehiculosData?.length > 0) {
-          setFormData((prev) => ({
-            ...prev,
-            vehiculo_id: vehiculosData[0].id,
-            placa: vehiculosData[0].placa,
-            modelo: vehiculosData[0].modelo,
-            anio: vehiculosData[0].anio,
-          }));
-        }
       } catch (err) {
         console.error('Error al cargar datos de reserva:', err);
       }
@@ -100,40 +90,36 @@ export default function ReservarPage() {
     if (val.length > 3) {
       val = `${val.slice(0, 3)}-${val.slice(3, 6)}`;
     }
-    setFormData((prev) => ({ ...prev, placa: val }));
-
-    const matched = vehiculosExistentes.find(
-      (v) => v.placa.toUpperCase() === val.toUpperCase()
-    );
-    if (matched) {
-      setFormData((prev) => ({
-        ...prev,
-        vehiculo_id: matched.id,
-        modelo: matched.modelo,
-        anio: matched.anio,
-      }));
-    }
+    // El vehiculo_id solo vale si la placa escrita es exactamente la de ese vehiculo
+    const matched = buscarVehiculoPorPlaca(vehiculosExistentes, val);
+    setFormData((prev) => ({
+      ...prev,
+      placa: val,
+      vehiculo_id: matched ? matched.id : null,
+      ...(matched ? { modelo: matched.modelo, anio: matched.anio } : {}),
+    }));
   };
 
   const isSlotTaken = (hora: string) =>
     turnoOcupado(reservasExistentes, formData.sede_id, formData.fecha, hora);
 
   const handleSubmit = async () => {
+    // Nunca se reserva a nombre de otro vehiculo: si la placa no es de uno registrado, no se envia
+    if (!formData.vehiculo_id) {
+      setErrorMsg(`La placa ${formData.placa} no está registrada en el taller.`);
+      return;
+    }
+
     setLoading(true);
     setErrorMsg(null);
 
     try {
-      let finalVehiculoId = formData.vehiculo_id;
-      if (!finalVehiculoId && vehiculosExistentes.length > 0) {
-        finalVehiculoId = vehiculosExistentes[0].id;
-      }
-
       const payload = payloadReserva({
         fecha: formData.fecha,
         hora: formData.hora,
         sede_id: formData.sede_id,
         servicio_id: formData.servicio_id,
-        vehiculo_id: Number(finalVehiculoId),
+        vehiculo_id: Number(formData.vehiculo_id),
         observacion: formData.observacion,
       });
 

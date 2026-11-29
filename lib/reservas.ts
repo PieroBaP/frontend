@@ -25,6 +25,13 @@ export function payloadReserva(d: {
   };
 }
 
+/** El vehículo cuya placa es EXACTAMENTE la escrita. Si no hay, undefined: nunca se usa "el primero de la lista". */
+export function buscarVehiculoPorPlaca<T extends { placa: string }>(vehiculos: T[], placa: string): T | undefined {
+  const buscada = placa.trim().toUpperCase();
+  if (!buscada) return undefined;
+  return vehiculos.find((v) => v.placa.trim().toUpperCase() === buscada);
+}
+
 /** Lo mínimo de una reserva que hace falta para saber si ocupa un turno. */
 export interface ReservaAgenda {
   fecha: string;
