@@ -46,17 +46,17 @@ export default function ReservarPage() {
     servicio_precio: 0,
     servicio_duracion: 0,
     vehiculo_id: null as number | null,
-    placa: 'ABC-123',
-    modelo: 'CX-5',
-    anio: 2023,
-    kilometraje: 30000,
+    placa: '',
+    modelo: '',
+    anio: '' as number | '',
+    kilometraje: '' as number | '',
     fecha: new Date().toISOString().split('T')[0],
     hora: '09:00',
-    nombre_contacto: 'Lucía Ramírez',
-    telefono: '987654321',
-    email: 'lucia.ramirez@mail.com',
+    nombre_contacto: '',
+    telefono: '',
+    email: '',
     acepta_whatsapp: true,
-    observacion: 'Mantenimiento regular Mazda',
+    observacion: '',
   });
 
   useEffect(() => {
@@ -292,7 +292,7 @@ export default function ReservarPage() {
               <Car className="w-5 h-5 text-accent" />
               Paso 3: Datos de tu Vehículo
             </h2>
-            <Plate plate={formData.placa} size="normal" />
+            <Plate plate={formData.placa || '---'} size="normal" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -318,6 +318,9 @@ export default function ReservarPage() {
                 onChange={(e) => setFormData((prev) => ({ ...prev, modelo: e.target.value }))}
                 className="select font-head font-semibold"
               >
+                <option value="" className="bg-[#121214] text-white">
+                  Selecciona un modelo
+                </option>
                 {MODELOS_MAZDA.map((m) => (
                   <option key={m} value={m} className="bg-[#121214] text-white">
                     {m}
@@ -333,7 +336,7 @@ export default function ReservarPage() {
                 min={2010}
                 max={2026}
                 value={formData.anio}
-                onChange={(e) => setFormData((prev) => ({ ...prev, anio: Number(e.target.value) }))}
+                onChange={(e) => setFormData((prev) => ({ ...prev, anio: e.target.value === '' ? '' : Number(e.target.value) }))}
                 className="input"
               />
             </div>
@@ -345,7 +348,7 @@ export default function ReservarPage() {
                 min={0}
                 step={500}
                 value={formData.kilometraje}
-                onChange={(e) => setFormData((prev) => ({ ...prev, kilometraje: Number(e.target.value) }))}
+                onChange={(e) => setFormData((prev) => ({ ...prev, kilometraje: e.target.value === '' ? '' : Number(e.target.value) }))}
                 className="input"
               />
             </div>
@@ -385,7 +388,7 @@ export default function ReservarPage() {
             </button>
             <button
               onClick={() => setStep(4)}
-              disabled={formData.placa.length < 6}
+              disabled={formData.placa.length < 6 || !formData.modelo || formData.anio === '' || formData.kilometraje === ''}
               className="btn !h-11 !px-6"
             >
               Continuar al Paso 4
