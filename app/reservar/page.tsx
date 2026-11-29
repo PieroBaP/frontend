@@ -9,7 +9,7 @@ import {
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
-import { horaParaApi, turnoOcupado } from '../../lib/reservas';
+import { payloadReserva, turnoOcupado } from '../../lib/reservas';
 
 const HORARIOS = [
   '08:00', '09:00', '10:00', '10:30', '11:30', '12:30', 
@@ -128,15 +128,14 @@ export default function ReservarPage() {
         finalVehiculoId = vehiculosExistentes[0].id;
       }
 
-      const payload = {
+      const payload = payloadReserva({
         fecha: formData.fecha,
-        hora: horaParaApi(formData.hora),
-        sede_id: Number(formData.sede_id),
-        servicio_id: Number(formData.servicio_id),
+        hora: formData.hora,
+        sede_id: formData.sede_id,
+        servicio_id: formData.servicio_id,
         vehiculo_id: Number(finalVehiculoId),
-        estado: 'confirmada' as const,
-        observacion: formData.observacion || 'Reserva web Agenda Kodo',
-      };
+        observacion: formData.observacion,
+      });
 
       const resultado = await api.createReserva(payload);
       setReservaExitosa(resultado);
@@ -574,7 +573,7 @@ export default function ReservarPage() {
 
           <div>
             <div className="text-xs font-head uppercase tracking-widest text-ok font-bold mb-1">
-              ¡Cita Confirmada con Éxito!
+              ¡Cita Registrada con Éxito!
             </div>
             <h2 className="text-3xl font-bold text-white font-head">
               Reserva #{reservaExitosa?.id || '2026-KD'}
@@ -593,7 +592,7 @@ export default function ReservarPage() {
               <div className="text-right">
                 <div className="text-[10px] uppercase font-head text-white/40">Estado</div>
                 <span className="text-xs font-bold text-ok uppercase px-2 py-0.5 rounded bg-ok/10 border border-ok/30">
-                  Confirmada
+                  {reservaExitosa?.estado || 'pendiente'}
                 </span>
               </div>
             </div>

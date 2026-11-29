@@ -6,6 +6,25 @@ export function horaParaApi(hora: string): string {
   return hora.slice(0, 5);
 }
 
+/** Cuerpo de POST /api/reservas. Sin "estado": el backend la crea como "pendiente" y el taller la confirma. */
+export function payloadReserva(d: {
+  fecha: string;
+  hora: string;
+  sede_id: number;
+  servicio_id: number;
+  vehiculo_id: number;
+  observacion?: string;
+}) {
+  return {
+    fecha: d.fecha,
+    hora: horaParaApi(d.hora),
+    sede_id: Number(d.sede_id),
+    servicio_id: Number(d.servicio_id),
+    vehiculo_id: Number(d.vehiculo_id),
+    observacion: d.observacion || 'Reserva web Agenda Kodo',
+  };
+}
+
 /** Lo mínimo de una reserva que hace falta para saber si ocupa un turno. */
 export interface ReservaAgenda {
   fecha: string;
