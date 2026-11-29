@@ -46,6 +46,10 @@ export interface Reserva {
   servicio_precio?: number;
   vehiculo_placa?: string;
   vehiculo_modelo?: string;
+  // GET /api/reservas devuelve sede, servicio y vehículo anidados (reserva.model.js → desdeFila)
+  sede?: { id: number; nombre?: string };
+  servicio?: { id: number; nombre?: string; precio?: number };
+  vehiculo?: { id: number; placa?: string; modelo?: string };
 }
 
 export interface OrdenServicio {

@@ -9,7 +9,7 @@ import {
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
-import { horaParaApi } from '../../lib/reservas';
+import { horaParaApi, turnoOcupado } from '../../lib/reservas';
 
 const HORARIOS = [
   '08:00', '09:00', '10:00', '10:30', '11:30', '12:30', 
@@ -115,15 +115,8 @@ export default function ReservarPage() {
     }
   };
 
-  const isSlotTaken = (hora: string) => {
-    return reservasExistentes.some(
-      (r) =>
-        r.sede_id === formData.sede_id &&
-        r.fecha === formData.fecha &&
-        r.hora?.slice(0, 5) === hora.slice(0, 5) &&
-        (r.estado === 'pendiente' || r.estado === 'confirmada')
-    );
-  };
+  const isSlotTaken = (hora: string) =>
+    turnoOcupado(reservasExistentes, formData.sede_id, formData.fecha, hora);
 
   const handleSubmit = async () => {
     setLoading(true);
