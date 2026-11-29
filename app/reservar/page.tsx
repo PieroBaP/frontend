@@ -9,6 +9,7 @@ import {
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
+import { horaParaApi } from '../../lib/reservas';
 
 const HORARIOS = [
   '08:00', '09:00', '10:00', '10:30', '11:30', '12:30', 
@@ -18,6 +19,13 @@ const HORARIOS = [
 const MODELOS_MAZDA = [
   'Mazda2', 'Mazda3', 'CX-3', 'CX-30', 'CX-5', 'CX-50', 'CX-90', 'BT-50', 'MX-5'
 ];
+
+// Si una petición falla devuelve lista vacía y la registra; las demás siguen funcionando
+function valorOLista<T>(resultado: PromiseSettledResult<T[]>, nombre: string): T[] {
+  if (resultado.status === 'fulfilled') return resultado.value || [];
+  console.error(`Error al cargar ${nombre}:`, resultado.reason);
+  return [];
+}
 
 export default function ReservarPage() {
   const [step, setStep] = useState<number>(1);
@@ -31,9 +39,9 @@ export default function ReservarPage() {
   const [reservasExistentes, setReservasExistentes] = useState<Reserva[]>([]);
 
   const [formData, setFormData] = useState({
-    sede_id: 1,
+    sede_id: 0,
     sede_nombre: '',
-    servicio_id: 1,
+    servicio_id: 0,
     servicio_nombre: '',
     servicio_precio: 0,
     servicio_duracion: 0,
@@ -54,34 +62,23 @@ export default function ReservarPage() {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        const [sedesData, serviciosData, vehiculosData, reservasData] = await Promise.all([
+        const [sedesR, serviciosR, vehiculosR, reservasR] = await Promise.allSettled([
           api.getSedes(),
           api.getServicios(),
           api.getVehiculos(),
           api.getReservas(),
         ]);
 
-        setSedes(sedesData || []);
-        setServicios(serviciosData || []);
-        setVehiculosExistentes(vehiculosData || []);
-        setReservasExistentes(reservasData || []);
+        const sedesData = valorOLista(sedesR, 'sedes');
+        const serviciosData = valorOLista(serviciosR, 'servicios');
+        const vehiculosData = valorOLista(vehiculosR, 'vehículos');
+        const reservasData = valorOLista(reservasR, 'reservas');
 
-        if (sedesData?.length > 0) {
-          setFormData((prev) => ({
-            ...prev,
-            sede_id: sedesData[0].id,
-            sede_nombre: sedesData[0].nombre,
-          }));
-        }
-        if (serviciosData?.length > 0) {
-          setFormData((prev) => ({
-            ...prev,
-            servicio_id: serviciosData[0].id,
-            servicio_nombre: serviciosData[0].nombre,
-            servicio_precio: serviciosData[0].precio,
-            servicio_duracion: serviciosData[0].duracion_min,
-          }));
-        }
+        setSedes(sedesData);
+        setServicios(serviciosData);
+        setVehiculosExistentes(vehiculosData);
+        setReservasExistentes(reservasData);
+
         if (vehiculosData?.length > 0) {
           setFormData((prev) => ({
             ...prev,
@@ -140,7 +137,7 @@ export default function ReservarPage() {
 
       const payload = {
         fecha: formData.fecha,
-        hora: formData.hora.length === 5 ? `${formData.hora}:00` : formData.hora,
+        hora: horaParaApi(formData.hora),
         sede_id: Number(formData.sede_id),
         servicio_id: Number(formData.servicio_id),
         vehiculo_id: Number(finalVehiculoId),
@@ -268,48 +265,29 @@ export default function ReservarPage() {
             <span className="text-xs text-white/40">{servicios.length} Trabajos</span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {servicios.map((sv) => {
-              const selected = formData.servicio_id === sv.id;
-              return (
-                <div
-                  key={sv.id}
-                  onClick={() =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      servicio_id: sv.id,
-                      servicio_nombre: sv.nombre,
-                      servicio_precio: sv.precio,
-                      servicio_duracion: sv.duracion_min,
-                    }))
-                  }
-                  className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                    selected
-                      ? 'bg-accent/10 border-accent shadow-[0_0_15px_rgba(243,255,52,0.15)] ring-1 ring-accent'
-                      : 'bg-[#121214] border-white/10 hover:border-white/30'
-                  }`}
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-head font-bold text-base text-white">
-                      {sv.nombre}
-                    </span>
-                    <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-white/5 border border-white/10 text-white/70">
-                      {sv.categoria}
-                    </span>
-                  </div>
-                  <p className="text-xs text-white/60 mb-3">{sv.descripcion || 'Servicio técnico especializado Mazda.'}</p>
-                  <div className="flex items-center justify-between pt-2 border-t border-white/5">
-                    <span className="text-accent font-head font-bold text-base">
-                      S/ {Number(sv.precio).toFixed(2)}
-                    </span>
-                    <span className="text-xs text-white/50 flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      {sv.duracion_min} min
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
+          <div className="field">
+            <label className="label">Servicio</label>
+            <select
+              className="select"
+              value={formData.servicio_id || ''}
+              onChange={(e) => {
+                const sv = servicios.find((s) => s.id === Number(e.target.value));
+                setFormData((prev) => ({
+                  ...prev,
+                  servicio_id: sv ? sv.id : 0,
+                  servicio_nombre: sv ? sv.nombre : '',
+                  servicio_precio: sv ? sv.precio : 0,
+                  servicio_duracion: sv ? sv.duracion_min : 0,
+                }));
+              }}
+            >
+              <option value="">Selecciona un servicio</option>
+              {servicios.map((sv) => (
+                <option key={sv.id} value={sv.id}>
+                  {sv.nombre} · S/ {Number(sv.precio).toFixed(2)} · {sv.duracion_min} min
+                </option>
+              ))}
+            </select>
           </div>
 
           <div className="flex justify-between pt-4">
