@@ -1,7 +1,10 @@
-import { 
-  Sede, Servicio, Vehiculo, Reserva, OrdenServicio, 
-  CatalogoItem, Repuesto, Encuesta, SaludResponse 
+import {
+  Sede, Servicio, Vehiculo, Reserva, OrdenServicio,
+  CatalogoItem, Repuesto, Encuesta, SaludResponse,
+  Disponibilidad, ReservaPublica, Seguimiento, SatisfaccionPublica,
 } from '../types';
+import { mensajeDeError } from './errores';
+import type { PayloadReservaPublica } from './reservas';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -26,8 +29,7 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const errorMsg = data?.mensaje || (data?.errores ? data.errores.join(', ') : 'Error en la petición');
-    const error: any = new Error(errorMsg);
+    const error: any = new Error(mensajeDeError(data));
     error.status = response.status;
     error.detalles = data?.errores || [];
     throw error;
@@ -100,8 +102,16 @@ export const api = {
   updateEncuesta: (id: number, datos: Partial<Encuesta>) => request<Encuesta>(`/api/encuestas/${id}`, { method: 'PUT', body: JSON.stringify(datos) }),
   deleteEncuesta: (id: number) => request<boolean>(`/api/encuestas/${id}`, { method: 'DELETE' }),
 
-  // Vehículos
+  // Vehículos (requiere sesión de personal: el portal ya no lo usa)
   getVehiculos: () => request<Vehiculo[]>('/api/vehiculos'),
+
+  // Portal público, sin sesión (backend: docs/API-PORTAL-PUBLICO.md)
+  getDisponibilidad: (sedeId: number, fecha: string) =>
+    request<Disponibilidad>(`/api/publico/disponibilidad?sede_id=${sedeId}&fecha=${encodeURIComponent(fecha)}`),
+  reservarPublico: (datos: PayloadReservaPublica) =>
+    request<ReservaPublica>('/api/publico/reservas', { method: 'POST', body: JSON.stringify(datos) }),
+  getSatisfaccion: () => request<SatisfaccionPublica>('/api/publico/satisfaccion'),
+  getSeguimiento: (placa: string) => request<Seguimiento>(`/api/ordenes/placa/${encodeURIComponent(placa)}`),
 
   // Órdenes de Servicio
   getOrdenes: (params: Record<string, string> = {}) => {
