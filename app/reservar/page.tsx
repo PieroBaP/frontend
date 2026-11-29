@@ -9,6 +9,7 @@ import {
 import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
+import { fechaLocalISO, validarFecha } from '../../lib/agenda';
 import { buscarVehiculoPorPlaca, payloadReserva, turnoOcupado } from '../../lib/reservas';
 import {
   ANIO_MINIMO, KILOMETRAJE_MAXIMO, anioMaximo, validarAnio, validarCelular, validarKilometraje,
@@ -54,7 +55,7 @@ export default function ReservarPage() {
     modelo: '',
     anio: '' as number | '',
     kilometraje: '' as number | '',
-    fecha: new Date().toISOString().split('T')[0],
+    fecha: fechaLocalISO(),
     hora: '09:00',
     nombre_contacto: '',
     telefono: '',
@@ -107,6 +108,7 @@ export default function ReservarPage() {
   const errorPlaca = validarPlaca(formData.placa);
   const errorAnio = validarAnio(formData.anio);
   const errorKm = validarKilometraje(formData.kilometraje);
+  const errorFecha = validarFecha(formData.fecha);
   const errorNombre = validarNombre(formData.nombre_contacto);
   const errorTelefono = validarCelular(formData.telefono);
 
@@ -435,10 +437,13 @@ export default function ReservarPage() {
               <input
                 type="date"
                 value={formData.fecha}
-                min={new Date().toISOString().split('T')[0]}
+                min={fechaLocalISO()}
                 onChange={(e) => setFormData((prev) => ({ ...prev, fecha: e.target.value }))}
                 className="input"
               />
+              {formData.fecha && errorFecha && (
+                <span className="text-[11px] text-bad">{errorFecha}</span>
+              )}
             </div>
 
             <div className="md:col-span-2 space-y-2">
@@ -479,7 +484,7 @@ export default function ReservarPage() {
             </button>
             <button
               onClick={() => setStep(5)}
-              disabled={!formData.fecha || !formData.hora}
+              disabled={!!errorFecha || !formData.hora}
               className="btn !h-11 !px-6"
             >
               Continuar al Paso 5
