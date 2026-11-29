@@ -10,7 +10,9 @@ import Plate from '../../components/Plate';
 import { api } from '../../lib/api';
 import { Sede, Servicio, Vehiculo, Reserva } from '../../types';
 import { buscarVehiculoPorPlaca, payloadReserva, turnoOcupado } from '../../lib/reservas';
-import { validarPlaca } from '../../lib/validaciones';
+import {
+  ANIO_MINIMO, KILOMETRAJE_MAXIMO, anioMaximo, validarAnio, validarKilometraje, validarPlaca,
+} from '../../lib/validaciones';
 
 const HORARIOS = [
   '08:00', '09:00', '10:00', '10:30', '11:30', '12:30', 
@@ -102,6 +104,8 @@ export default function ReservarPage() {
   };
 
   const errorPlaca = validarPlaca(formData.placa);
+  const errorAnio = validarAnio(formData.anio);
+  const errorKm = validarKilometraje(formData.kilometraje);
 
   const isSlotTaken = (hora: string) =>
     turnoOcupado(reservasExistentes, formData.sede_id, formData.fecha, hora);
@@ -340,12 +344,15 @@ export default function ReservarPage() {
               <label className="label">Año de Fabricación</label>
               <input
                 type="number"
-                min={2010}
-                max={2026}
+                min={ANIO_MINIMO}
+                max={anioMaximo()}
                 value={formData.anio}
                 onChange={(e) => setFormData((prev) => ({ ...prev, anio: e.target.value === '' ? '' : Number(e.target.value) }))}
                 className="input"
               />
+              {formData.anio !== '' && errorAnio && (
+                <span className="text-[11px] text-bad">{errorAnio}</span>
+              )}
             </div>
 
             <div className="field">
@@ -353,11 +360,15 @@ export default function ReservarPage() {
               <input
                 type="number"
                 min={0}
+                max={KILOMETRAJE_MAXIMO}
                 step={500}
                 value={formData.kilometraje}
                 onChange={(e) => setFormData((prev) => ({ ...prev, kilometraje: e.target.value === '' ? '' : Number(e.target.value) }))}
                 className="input"
               />
+              {formData.kilometraje !== '' && errorKm && (
+                <span className="text-[11px] text-bad">{errorKm}</span>
+              )}
             </div>
           </div>
 
@@ -395,7 +406,7 @@ export default function ReservarPage() {
             </button>
             <button
               onClick={() => setStep(4)}
-              disabled={!!errorPlaca || !formData.modelo || formData.anio === '' || formData.kilometraje === ''}
+              disabled={!!errorPlaca || !formData.modelo || !!errorAnio || !!errorKm}
               className="btn !h-11 !px-6"
             >
               Continuar al Paso 4
